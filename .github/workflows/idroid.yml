@@ -14,13 +14,13 @@ jobs:
     timeout-minutes: 360
 
     steps:
-      - name: Bebaskan ruang disk & aktifkan Swap 8GB
+      - name: Bebaskan ruang disk & aktifkan Swap tambahan
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
-          sudo fallocate -l 8G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          sudo fallocate -l 8G /swapfile2 || sudo dd if=/dev/zero of=/swapfile2 bs=1M count=8192
+          sudo chmod 600 /swapfile2
+          sudo mkswap /swapfile2
+          sudo swapon /swapfile2
           free -h
           df -h
 
