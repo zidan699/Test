@@ -1,0 +1,50 @@
+name: Run iDroid Live
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration_minutes:
+        description: 'Durasi sesi aktif (menit, maksimal 350)'
+        required: true
+        default: '60'
+
+jobs:
+  run-idroid:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 360
+
+    steps:
+      - name: Cek spesifikasi & bebaskan ruang disk
+        run: |
+          uname -m
+          free -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          df -h
+
+      - name: Jalankan container iDroid
+        run: |
+          docker run -d \
+            --name idroid \
+            --platform linux/arm64 \
+            --security-opt seccomp=unconfined \
+            -p 127.0.0.1:8080:8080 \
+            -v idroid-data:/data \
+            ghcr.io/tiann/idroid:latest
+
+      - name: Install Cloudflare Tunnel
+        run: |
+          curl -L https://github.com -o cloudflared
+          chmod +x cloudflared
+          sudo mv cloudflared /usr/local/bin/
+
+      - name: Buka akses web viewer & pantau log
+        run: |
+          nohup cloudflared tunnel --url http://127.0.0.1:8080 > tunnel.log 2>&1 &
+          sleep 8
+          echo "=========================================="
+          echo "LINK AKSES IDROID (BUKA DI BROWSER):"
+          grep -o 'https://[-a-zA-Z0-9.]*\.trycloudflare\.com' tunnel.log | head -n 1
+          echo "=========================================="
+          
+          # Tampilkan log iDroid selama proses unduh firmware (~11 GB) & boot
+          timeout $(( ${{ github.event.inputs.duration_minutes }} * 60 )) docker logs -f idroid || true
