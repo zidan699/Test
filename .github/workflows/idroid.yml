@@ -14,11 +14,14 @@ jobs:
     timeout-minutes: 360
 
     steps:
-      - name: Cek spesifikasi & bebaskan ruang disk
+      - name: Bebaskan ruang disk & aktifkan Swap 8GB
         run: |
-          uname -m
-          free -h
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo fallocate -l 8G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
           df -h
 
       - name: Jalankan container iDroid
@@ -27,6 +30,7 @@ jobs:
             --name idroid \
             --platform linux/arm64 \
             --security-opt seccomp=unconfined \
+            --shm-size=2g \
             -p 127.0.0.1:8080:8080 \
             -v idroid-data:/data \
             ghcr.io/tiann/idroid:latest
