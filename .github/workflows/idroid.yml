@@ -31,16 +31,18 @@ jobs:
             -v idroid-data:/data \
             ghcr.io/tiann/idroid:latest
 
-      - name: Install Cloudflare Tunnel
-        uses: cloudflare/cloudflared-github-action@v1.0.0
-
-      - name: Buka akses web viewer & pantau log
+      - name: Buka akses web viewer via Cloudflare Tunnel & pantau log
         run: |
-          nohup cloudflared tunnel --url http://127.0.0.1:8080 > tunnel.log 2>&1 &
-          sleep 8
+          docker run -d \
+            --name cloudflared \
+            --network host \
+            cloudflare/cloudflared:latest \
+            tunnel --no-autoupdate --url http://127.0.0.1:8080
+          
+          sleep 10
           echo "=========================================="
           echo "LINK AKSES IDROID (BUKA DI BROWSER):"
-          grep -o 'https://[-a-zA-Z0-9.]*\.trycloudflare\.com' tunnel.log | head -n 1
+          docker logs cloudflared 2>&1 | grep -o 'https://[-a-zA-Z0-9.]*\.trycloudflare\.com' | head -n 1
           echo "=========================================="
           
           timeout $(( ${{ github.event.inputs.duration_minutes }} * 60 )) docker logs -f idroid || true
