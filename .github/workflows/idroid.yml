@@ -43,10 +43,17 @@ jobs:
             cloudflare/cloudflared:latest \
             tunnel --no-autoupdate --url http://127.0.0.1:8080
           
-          sleep 10
-          echo "=========================================="
-          echo "LINK AKSES IDROID (BUKA DI BROWSER):"
-          docker logs cloudflared 2>&1 | grep -o 'https://[-a-zA-Z0-9.]*\.trycloudflare\.com' | head -n 1
-          echo "=========================================="
+          echo "Menunggu link Cloudflare Tunnel..."
+          for i in $(seq 1 30); do
+            URL=$(docker logs cloudflared 2>&1 | grep -o 'https://[-a-zA-Z0-9.]*\.trycloudflare\.com' | head -n 1)
+            if [ -n "$URL" ]; then
+              echo "=========================================="
+              echo "LINK AKSES IDROID (BUKA DI BROWSER):"
+              echo "$URL"
+              echo "=========================================="
+              break
+            fi
+            sleep 2
+          done
           
           timeout $(( ${{ github.event.inputs.duration_minutes }} * 60 )) docker logs -f idroid || true
