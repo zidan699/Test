@@ -21,8 +21,6 @@ jobs:
           sudo chmod 600 /swapfile2
           sudo mkswap /swapfile2
           sudo swapon /swapfile2
-          free -h
-          df -h
 
       - name: Jalankan container iDroid
         run: |
@@ -35,25 +33,20 @@ jobs:
             -v idroid-data:/data \
             ghcr.io/tiann/idroid:latest
 
-      - name: Buka akses web viewer via Cloudflare Tunnel & pantau log
+      - name: Jalankan Cloudflare Tunnel & tampilkan URL
         run: |
+          docker pull cloudflare/cloudflared:latest
           docker run -d \
             --name cloudflared \
             --network host \
             cloudflare/cloudflared:latest \
             tunnel --no-autoupdate --url http://127.0.0.1:8080
 
-          echo "Menunggu link Cloudflare Tunnel..."
-          for i in $(seq 1 30); do
-            URL=$(docker logs cloudflared 2>&1 | grep -o 'https://[-a-zA-Z0-9.]*\.trycloudflare\.com' | head -n 1)
-            if [ -n "$URL" ]; then
-              echo "=========================================="
-              echo "LINK AKSES IDROID (BUKA DI BROWSER):"
-              echo "$URL"
-              echo "=========================================="
-              break
-            fi
-            sleep 2
-          done
+          sleep 15
+          echo "================ LOG CLOUDFLARED ================"
+          docker logs cloudflared 2>&1
+          echo "================================================="
 
+      - name: Pantau log iDroid (Sesi Aktif)
+        run: |
           timeout $(( ${{ github.event.inputs.duration_minutes }} * 60 )) docker logs -f idroid || true
