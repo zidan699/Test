@@ -33,9 +33,8 @@ jobs:
 
       - name: Install Cloudflare Tunnel
         run: |
-          curl -L https://github.com -o cloudflared
-          chmod +x cloudflared
-          sudo mv cloudflared /usr/local/bin/
+          curl -L --output cloudflared.deb https://github.com
+          sudo dpkg -i cloudflared.deb
 
       - name: Buka akses web viewer & pantau log
         run: |
@@ -46,5 +45,4 @@ jobs:
           grep -o 'https://[-a-zA-Z0-9.]*\.trycloudflare\.com' tunnel.log | head -n 1
           echo "=========================================="
           
-          # Tampilkan log iDroid selama proses unduh firmware (~11 GB) & boot
           timeout $(( ${{ github.event.inputs.duration_minutes }} * 60 )) docker logs -f idroid || true
